@@ -1,1 +1,1249 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Giải Cứu Bhe - Hành Trình Huế & Đà Nẵng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;800;900&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #0b0f19;
+        }
 
+        /* Responsive Canvas Container */
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            box-shadow: 0 20px 30px -5px rgba(0, 0, 0, 0.7), 0 10px 15px -5px rgba(234, 179, 8, 0.2);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #38bdf8;
+            image-rendering: pixelated;
+        }
+
+        .btn-touch {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            touch-action: none;
+        }
+        .btn-touch:active {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(0.95);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.8)); }
+            50% { filter: drop-shadow(0 0 22px rgba(239, 68, 68, 1)); }
+        }
+        .title-glow {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-2 md:p-4 text-white overflow-x-hidden">
+
+    <!-- Title Header -->
+    <div class="text-center mb-2">
+        <h1 class="text-3xl md:text-5xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-red-500 title-glow drop-shadow-lg">
+            GIẢI CỨU BHE ❤️
+        </h1>
+        <p class="text-xs md:text-sm text-amber-200 mt-1 font-extrabold flex items-center justify-center gap-2">
+            <span>🏰 Cố Đô Huế</span> ➔ <span>🐉 Cầu Rồng Đà Nẵng</span>
+        </p>
+    </div>
+
+    <!-- Main Game Container -->
+    <div id="game-container" class="rounded-2xl overflow-hidden border-4 border-amber-400 relative">
+        
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <!-- Top HUD Overlay -->
+        <div id="hud" class="hidden absolute top-0 left-0 w-full p-3 md:p-4 flex justify-between items-center pointer-events-none text-white font-black text-xs md:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] z-10">
+            <div class="flex items-center space-x-3 md:space-x-5">
+                <div class="flex items-center text-red-500 bg-slate-900/60 px-2 md:px-3 py-1 rounded-full border border-red-500/30">
+                    <span class="text-lg md:text-2xl mr-1">❤️</span>
+                    <span id="hud-lives" class="text-yellow-300 text-base md:text-xl">3</span>
+                </div>
+                <div class="flex items-center text-yellow-400 bg-slate-900/60 px-2 md:px-3 py-1 rounded-full border border-yellow-500/30">
+                    <span class="text-lg md:text-2xl mr-1">🪙</span>
+                    <span id="hud-coins" class="text-yellow-300 text-base md:text-xl">0</span>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3 md:space-x-5 bg-slate-900/60 px-3 md:px-4 py-1 rounded-full border border-amber-500/30">
+                <div>
+                    ĐIỂM: <span id="hud-score" class="text-amber-300 text-base md:text-xl">0</span>
+                </div>
+                <div>
+                    THỜI GIAN: <span id="hud-timer" class="text-amber-300 text-base md:text-xl">300</span>s
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <div id="start-screen" class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-6 text-center z-20 backdrop-blur-md">
+            <div class="max-w-lg w-full bg-slate-900/90 border-2 border-amber-400/60 rounded-3xl p-6 md:p-8 shadow-2xl">
+                <div class="text-6xl mb-3 animate-bounce">👩‍❤️‍👨</div>
+                <h2 class="text-2xl md:text-3xl font-black text-amber-300 mb-2 tracking-wide">HÀNH TRÌNH GIẢI CỨU BHE</h2>
+                <p class="text-xs md:text-sm text-slate-200 mb-4 leading-relaxed">
+                    Bhe (cô gái mặc váy đỏ kiều diễm) đang chờ anh chàng kính đen áo sơ mi lá cây giải cứu!
+                    Hành trình bắt đầu từ <b class="text-yellow-300">Cố Đô Huế</b> cổ kính, băng qua <b class="text-amber-400">Cầu Rồng Đà Nẵng</b> phun lửa để tới Ngai Vàng!
+                </p>
+                <div class="bg-slate-800/80 p-3 rounded-2xl mb-6 text-xs text-left text-slate-300 space-y-1.5 border border-slate-700">
+                    <p>🎮 <b>Máy tính:</b> Phím <span class="text-amber-300 font-bold">A / D</span> hoặc <span class="text-amber-300 font-bold">← / →</span> di chuyển. <span class="text-amber-300 font-bold">Space / W</span> để Nhảy.</p>
+                    <p>📱 <b>Điện thoại:</b> Sử dụng cụm phím ảo cảm ứng bên dưới.</p>
+                    <p>🧋 <b>Vật phẩm đặc biệt:</b> Đập gạch <span class="text-yellow-400 font-bold">[?]</span> để ăn Trà Sữa Boba giúp phóng to và trâu hơn!</p>
+                </div>
+                <button id="start-btn" class="w-full py-3.5 bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 hover:from-amber-400 hover:to-red-500 text-white font-black rounded-2xl text-lg shadow-xl active:scale-95 transition-all uppercase tracking-wider border-b-4 border-red-900">
+                    Bắt Đầu Cuộc Phiêu Lưu
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameover-screen" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center z-20 backdrop-blur-md">
+            <div class="max-w-md w-full bg-slate-900 border-2 border-red-500/60 rounded-3xl p-6 shadow-2xl">
+                <div class="text-6xl mb-3">💔</div>
+                <h2 class="text-3xl font-black text-red-500 mb-2">GAME OVER</h2>
+                <p class="text-slate-300 text-sm mb-4">Anh chàng đã kiệt sức trước khi đến được Cầu Rồng cứu Bhe...</p>
+                <div class="text-lg font-bold text-amber-400 mb-6 bg-slate-800 py-2 rounded-xl border border-slate-700">
+                    Tổng Điểm: <span id="gameover-score">0</span>
+                </div>
+                <button id="restart-btn" class="w-full py-3.5 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-black rounded-2xl text-lg shadow-lg active:scale-95 transition-transform uppercase tracking-wider border-b-4 border-red-900">
+                    Thử Lại Lần Nữa
+                </button>
+            </div>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victory-screen" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center z-20 backdrop-blur-md">
+            <div class="max-w-md w-full bg-slate-900/90 border-2 border-pink-500/80 rounded-3xl p-6 shadow-2xl">
+                <div class="text-6xl mb-3 animate-bounce">🏰🐉❤️</div>
+                <h2 class="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-amber-300 mb-2">
+                    GIẢI CỨU BHE THÀNH CÔNG!
+                </h2>
+                <p class="text-slate-200 text-sm mb-4 leading-relaxed">
+                    Tuyệt vời! Bạn đã cùng anh chàng vượt qua Cố Đô Huế và Cầu Rồng Đà Nẵng để đón Bhe về dinh!
+                </p>
+                <div class="bg-slate-800/80 p-4 rounded-2xl mb-6 text-sm space-y-2 text-amber-300 font-extrabold border border-amber-500/30">
+                    <p>🏆 Tổng điểm thưởng: <span id="victory-score" class="text-white">0</span></p>
+                    <p>❤️ Số Tim / Coin nhặt được: <span id="victory-coins" class="text-white">0</span></p>
+                </div>
+                <button id="playagain-btn" class="w-full py-3.5 bg-gradient-to-r from-pink-500 via-rose-500 to-red-500 hover:from-pink-400 hover:to-red-400 text-white font-black rounded-2xl text-lg shadow-xl active:scale-95 transition-transform uppercase tracking-wider border-b-4 border-pink-900">
+                    Chơi Lại Lần Nữa
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- On-Screen Controls for Mobile -->
+    <div id="touch-controls" class="w-full max-w-[960px] mt-3 flex justify-between items-center px-4 select-none">
+        <div class="flex space-x-3">
+            <button id="btn-left" class="btn-touch w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl font-black text-amber-300">
+                ◀
+            </button>
+            <button id="btn-right" class="btn-touch w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl font-black text-amber-300">
+                ▶
+            </button>
+        </div>
+        <div>
+            <button id="btn-jump" class="btn-touch w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center text-xs md:text-sm font-black bg-amber-500/30 border-amber-300/80 text-yellow-300">
+                ▲ JUMP
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio Synthesizer & Game Logic -->
+    <script>
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playJump() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(650, this.ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            }
+
+            playCoin() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(987.77, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(1318.51, this.ctx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.25);
+            }
+
+            playPowerup() {
+                if (!this.ctx) return;
+                const notes = [330, 392, 659, 523, 587, 784];
+                notes.forEach((freq, index) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + index * 0.05);
+                    gain.gain.setValueAtTime(0.15, this.ctx.currentTime + index * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + (index + 1) * 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + index * 0.05);
+                    osc.stop(this.ctx.currentTime + (index + 1) * 0.05);
+                });
+            }
+
+            playStomp() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(30, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+
+            playHurt() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(40, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+
+            playVictory() {
+                if (!this.ctx) return;
+                const melody = [
+                    { f: 523.25, d: 0.15 },
+                    { f: 659.25, d: 0.15 },
+                    { f: 783.99, d: 0.15 },
+                    { f: 1046.50, d: 0.4 }
+                ];
+                let time = this.ctx.currentTime;
+                melody.forEach((note) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(note.f, time);
+                    gain.gain.setValueAtTime(0.2, time);
+                    gain.gain.exponentialRampToValueAtTime(0.01, time + note.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(time);
+                    osc.stop(time + note.d);
+                    time += note.d;
+                });
+            }
+        }
+
+        const soundFX = new SoundFX();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Global State
+        let gameRunning = false;
+        let score = 0;
+        let coins = 0;
+        let lives = 3;
+        let gameTimer = 300;
+        let timerInterval = null;
+        let cameraX = 0;
+        let globalAnimFrame = 0;
+
+        const GRAVITY = 0.48;
+
+        const keys = { left: false, right: false, jump: false };
+
+        class Hero {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 46;
+                this.vx = 0;
+                this.vy = 0;
+                this.speed = 4.2;
+                this.jumpStrength = -11.2;
+                this.grounded = false;
+                this.facing = 'right';
+                this.isPoweredUp = false;
+                this.invulnerableTimer = 0;
+            }
+
+            update(platforms, questionBlocks) {
+                if (keys.left) {
+                    this.vx = -this.speed;
+                    this.facing = 'left';
+                } else if (keys.right) {
+                    this.vx = this.speed;
+                    this.facing = 'right';
+                } else {
+                    this.vx *= 0.78;
+                    if (Math.abs(this.vx) < 0.1) this.vx = 0;
+                }
+
+                if (keys.jump && this.grounded) {
+                    this.vy = this.jumpStrength;
+                    this.grounded = false;
+                    soundFX.playJump();
+                }
+
+                this.vy += GRAVITY;
+
+                this.x += this.vx;
+                this.checkHorizontalCollisions(platforms, questionBlocks);
+
+                this.y += this.vy;
+                this.grounded = false;
+                this.checkVerticalCollisions(platforms, questionBlocks);
+
+                if (this.invulnerableTimer > 0) this.invulnerableTimer--;
+            }
+
+            checkHorizontalCollisions(platforms, questionBlocks) {
+                const allBlocks = [...platforms, ...questionBlocks];
+                for (let block of allBlocks) {
+                    if (this.collidesWith(block)) {
+                        if (this.vx > 0) this.x = block.x - this.width;
+                        else if (this.vx < 0) this.x = block.x + block.width;
+                    }
+                }
+            }
+
+            checkVerticalCollisions(platforms, questionBlocks) {
+                const allBlocks = [...platforms, ...questionBlocks];
+                for (let block of allBlocks) {
+                    if (this.collidesWith(block)) {
+                        if (this.vy > 0) {
+                            this.y = block.y - this.height;
+                            this.vy = 0;
+                            this.grounded = true;
+                        } else if (this.vy < 0) {
+                            this.y = block.y + block.height;
+                            this.vy = 0;
+                            if (block.isQuestionBlock && !block.hit) {
+                                block.hit = true;
+                                soundFX.playPowerup();
+                                spawnPowerup(block.x + block.width / 2 - 12, block.y - 26);
+                            }
+                        }
+                    }
+                }
+            }
+
+            collidesWith(rect) {
+                return this.x < rect.x + rect.width &&
+                       this.x + this.width > rect.x &&
+                       this.y < rect.y + rect.height &&
+                       this.y + this.height > rect.y;
+            }
+
+            draw() {
+                if (this.invulnerableTimer % 6 > 3) return;
+
+                ctx.save();
+                ctx.translate(Math.floor(this.x - cameraX), Math.floor(this.y));
+
+                if (this.facing === 'left') {
+                    ctx.translate(this.width, 0);
+                    ctx.scale(-1, 1);
+                }
+
+                if (this.isPoweredUp) {
+                    ctx.scale(1.25, 1.25);
+                    ctx.translate(-3, -8);
+                }
+
+                // Skin Tone
+                ctx.fillStyle = '#ffdbac';
+                ctx.fillRect(5, 5, 20, 16);
+
+                // Black Hair
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(4, 0, 22, 6);
+                ctx.fillRect(2, 4, 4, 8);
+
+                // Glasses
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(7, 8, 7, 6);
+                ctx.strokeRect(16, 8, 7, 6);
+                ctx.beginPath();
+                ctx.moveTo(14, 10);
+                ctx.lineTo(16, 10);
+                ctx.stroke();
+
+                // Eyes
+                ctx.fillStyle = '#000';
+                ctx.fillRect(10, 10, 2, 2);
+                ctx.fillRect(19, 10, 2, 2);
+
+                // Smile
+                ctx.fillStyle = '#e11d48';
+                ctx.fillRect(13, 16, 4, 2);
+
+                // Leaf Shirt (Sơ mi lá cây)
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(5, 21, 20, 15);
+                ctx.fillStyle = '#16a34a';
+                ctx.fillRect(7, 23, 4, 3);
+                ctx.fillRect(15, 25, 3, 5);
+                ctx.fillRect(19, 22, 4, 3);
+                ctx.fillRect(9, 29, 5, 3);
+
+                // Arms & Shorts
+                ctx.fillStyle = '#ffdbac';
+                ctx.fillRect(2, 22, 3, 11);
+                ctx.fillRect(25, 22, 3, 11);
+
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(6, 36, 18, 5);
+
+                // Legs & Shoes
+                ctx.fillStyle = '#ffdbac';
+                ctx.fillRect(7, 41, 5, 4);
+                ctx.fillRect(18, 41, 5, 4);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(6, 43, 7, 3);
+                ctx.fillRect(17, 43, 7, 3);
+
+                ctx.restore();
+            }
+        }
+
+        class BhePrincess {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 32;
+                this.height = 46;
+                this.floatOffset = 0;
+            }
+
+            draw() {
+                this.floatOffset += 0.05;
+                const floatY = Math.sin(this.floatOffset) * 3;
+
+                ctx.save();
+                ctx.translate(Math.floor(this.x - cameraX), Math.floor(this.y + floatY));
+
+                // Floating Hearts
+                ctx.fillStyle = '#ec4899';
+                ctx.font = '16px sans-serif';
+                ctx.fillText('❤️', 7, -10);
+
+                // Long Black Hair
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(2, 6, 28, 28);
+
+                // Skin
+                ctx.fillStyle = '#ffe4e6';
+                ctx.fillRect(7, 4, 18, 14);
+
+                // Front Hair
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(5, 2, 22, 6);
+                ctx.fillRect(3, 6, 5, 18);
+                ctx.fillRect(24, 6, 5, 18);
+
+                // Face details
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(10, 9, 2, 3);
+                ctx.fillRect(20, 9, 2, 3);
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(8, 12, 3, 2);
+                ctx.fillRect(21, 12, 3, 2);
+
+                // Red Dress (Váy Đỏ rực rỡ)
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(9, 18);
+                ctx.lineTo(23, 18);
+                ctx.lineTo(29, 38);
+                ctx.lineTo(3, 38);
+                ctx.closePath();
+                ctx.fill();
+
+                // White cardigan/shawl
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(6, 18, 4, 10);
+                ctx.fillRect(22, 18, 4, 10);
+
+                // Legs & Shoes
+                ctx.fillStyle = '#ffe4e6';
+                ctx.fillRect(9, 38, 4, 5);
+                ctx.fillRect(19, 38, 4, 5);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(8, 42, 6, 4);
+                ctx.fillRect(18, 42, 6, 4);
+
+                ctx.restore();
+            }
+        }
+
+        class MushroomEnemy {
+            constructor(x, y, range = 100) {
+                this.x = x;
+                this.y = y;
+                this.startX = x;
+                this.range = range;
+                this.width = 30;
+                this.height = 30;
+                this.vx = 1.3;
+                this.alive = true;
+            }
+
+            update() {
+                if (!this.alive) return;
+                this.x += this.vx;
+                if (Math.abs(this.x - this.startX) > this.range) {
+                    this.vx *= -1;
+                }
+            }
+
+            draw() {
+                if (!this.alive) return;
+                ctx.save();
+                ctx.translate(Math.floor(this.x - cameraX), Math.floor(this.y));
+
+                ctx.fillStyle = '#9333ea';
+                ctx.beginPath();
+                ctx.arc(15, 13, 15, Math.PI, 0, false);
+                ctx.fill();
+
+                ctx.fillStyle = '#f472b6';
+                ctx.fillRect(7, 6, 4, 4);
+                ctx.fillRect(19, 5, 4, 4);
+
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(6, 13, 18, 14);
+
+                ctx.fillStyle = '#000';
+                ctx.fillRect(9, 16, 3, 5);
+                ctx.fillRect(18, 16, 3, 5);
+
+                ctx.fillStyle = '#581c87';
+                ctx.fillRect(4, 26, 8, 4);
+                ctx.fillRect(18, 26, 8, 4);
+
+                ctx.restore();
+            }
+        }
+
+        class Collectible {
+            constructor(x, y, type = 'coin') {
+                this.x = x;
+                this.y = y;
+                this.width = 22;
+                this.height = 22;
+                this.type = type;
+                this.floatTimer = Math.random() * 10;
+                this.collected = false;
+            }
+
+            draw() {
+                if (this.collected) return;
+                this.floatTimer += 0.08;
+                const offsetY = Math.sin(this.floatTimer) * 4;
+
+                ctx.save();
+                ctx.translate(Math.floor(this.x - cameraX), Math.floor(this.y + offsetY));
+
+                if (this.type === 'coin') {
+                    ctx.fillStyle = '#eab308';
+                    ctx.beginPath();
+                    ctx.arc(11, 11, 10, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fef08a';
+                    ctx.font = '11px sans-serif';
+                    ctx.fillText('❤️', 4, 15);
+                } else if (this.type === 'powerup') {
+                    // Boba Tea Cup
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(4, 5, 14, 15);
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(6, 15, 3, 3);
+                    ctx.fillRect(11, 15, 3, 3);
+                    ctx.fillRect(8, 12, 3, 3);
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(11, 5);
+                    ctx.lineTo(15, 0);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        let hero;
+        let bhe;
+        let platforms = [];
+        let questionBlocks = [];
+        let enemies = [];
+        let collectibles = [];
+        let powerups = [];
+        let particles = [];
+
+        function spawnPowerup(x, y) {
+            powerups.push(new Collectible(x, y, 'powerup'));
+        }
+
+        function createLevel() {
+            platforms = [];
+            questionBlocks = [];
+            enemies = [];
+            collectibles = [];
+            powerups = [];
+
+            // Ground Platforms with gaps
+            const groundSegments = [
+                { start: 0, width: 1000 },    // Hue Citadel Section
+                { start: 1120, width: 900 },   // Transition Section
+                { start: 2150, width: 1000 },  // Dragon Bridge Section
+                { start: 3250, width: 800 }    // Castle End
+            ];
+
+            groundSegments.forEach(seg => {
+                platforms.push({
+                    x: seg.start,
+                    y: 470,
+                    width: seg.width,
+                    height: 70,
+                    color: '#15803d',
+                    dirtColor: '#78350f'
+                });
+            });
+
+            // Brick Platforms
+            const bricks = [
+                // Hue area
+                { x: 300, y: 360, w: 120 },
+                { x: 550, y: 290, w: 100 },
+                { x: 800, y: 370, w: 120 },
+
+                // Gap 1 jump
+                { x: 1020, y: 350, w: 70 },
+
+                // Mid area
+                { x: 1250, y: 360, w: 140 },
+                { x: 1500, y: 280, w: 120 },
+                { x: 1750, y: 350, w: 100 },
+
+                // Gap 2 jump (Dragon bridge approach)
+                { x: 2060, y: 360, w: 70 },
+
+                // Dragon Bridge area
+                { x: 2300, y: 350, w: 160 },
+                { x: 2600, y: 280, w: 140 },
+                { x: 2900, y: 350, w: 160 },
+
+                // Final castle jump
+                { x: 3170, y: 360, w: 70 }
+            ];
+
+            bricks.forEach(b => {
+                platforms.push({
+                    x: b.x,
+                    y: b.y,
+                    width: b.w,
+                    height: 26,
+                    color: '#b45309',
+                    isBrick: true
+                });
+            });
+
+            // Question Blocks
+            const qBlocks = [
+                { x: 360, y: 240 },
+                { x: 1300, y: 230 },
+                { x: 1550, y: 160 },
+                { x: 2650, y: 160 }
+            ];
+
+            qBlocks.forEach(qb => {
+                questionBlocks.push({
+                    x: qb.x,
+                    y: qb.y,
+                    width: 34,
+                    height: 34,
+                    isQuestionBlock: true,
+                    hit: false
+                });
+            });
+
+            // Enemies
+            enemies = [
+                new MushroomEnemy(450, 440, 120),
+                new MushroomEnemy(820, 340, 80),
+                new MushroomEnemy(1300, 440, 140),
+                new MushroomEnemy(1520, 250, 60),
+                new MushroomEnemy(2250, 440, 150),
+                new MushroomEnemy(2620, 250, 80),
+                new MushroomEnemy(2950, 440, 120)
+            ];
+
+            // Collectible Hearts
+            const coinCoords = [
+                { x: 320, y: 320 }, { x: 350, y: 320 }, { x: 380, y: 320 },
+                { x: 570, y: 250 }, { x: 600, y: 250 },
+                { x: 1270, y: 320 }, { x: 1300, y: 320 }, { x: 1330, y: 320 },
+                { x: 2320, y: 310 }, { x: 2350, y: 310 }, { x: 2380, y: 310 },
+                { x: 2630, y: 240 }, { x: 2920, y: 310 }
+            ];
+
+            coinCoords.forEach(c => {
+                collectibles.push(new Collectible(c.x, c.y, 'coin'));
+            });
+
+            hero = new Hero(60, 380);
+            bhe = new BhePrincess(3800, 424);
+        }
+
+        function createExplosion(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 7,
+                    color: color,
+                    life: 25 + Math.random() * 15,
+                    size: 3 + Math.random() * 4
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.floor(p.x - cameraX), Math.floor(p.y), p.size, p.size);
+            });
+        }
+
+        function drawBackground() {
+            globalAnimFrame++;
+
+            // Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGrad.addColorStop(0, '#0284c7');
+            skyGrad.addColorStop(0.6, '#38bdf8');
+            skyGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Background Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            [150, 600, 1100, 1700, 2300, 2900, 3500].forEach(cx => {
+                const drawX = cx - cameraX * 0.25;
+                if (drawX > -150 && drawX < canvas.width + 150) {
+                    ctx.beginPath();
+                    ctx.arc(drawX, 80, 28, 0, Math.PI * 2);
+                    ctx.arc(drawX + 30, 70, 36, 0, Math.PI * 2);
+                    ctx.arc(drawX + 65, 80, 28, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // ----------------------------------------------------
+            // 1. CỐ ĐÔ HUẾ (NGỌ MÔN - CỔNG THÀNH HUẾ) BACKGROUND
+            // ----------------------------------------------------
+            const ngoMonX = 180 - cameraX * 0.6;
+            if (ngoMonX > -400 && ngoMonX < canvas.width + 200) {
+                ctx.save();
+                ctx.translate(Math.floor(ngoMonX), 180);
+
+                // Mossy Stone Moat Wall (Thành Rêu Phong)
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(0, 160, 480, 130);
+                
+                // Wall texture grid
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                for (let wy = 160; wy < 290; wy += 20) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, wy);
+                    ctx.lineTo(480, wy);
+                    ctx.stroke();
+                }
+
+                // 3 Arched Gateways (3 Cổng Vòm Ngọ Môn)
+                ctx.fillStyle = '#1e293b';
+                // Center Gate (Large)
+                ctx.beginPath();
+                ctx.arc(240, 290, 35, Math.PI, 0);
+                ctx.fill();
+                // Left & Right Gates
+                ctx.beginPath();
+                ctx.arc(120, 290, 26, Math.PI, 0);
+                ctx.arc(360, 290, 26, Math.PI, 0);
+                ctx.fill();
+
+                // Lầu Ngũ Phụng (Huế Imperial Palace Pavilion Roofs)
+                ctx.fillStyle = '#dc2626'; // Red Columns/Walls
+                ctx.fillRect(60, 80, 360, 80);
+
+                // Golden Roofs (Mái Ngói Hoàng Gia Vàng Nâu)
+                ctx.fillStyle = '#eab308';
+                
+                // Lower Main Roof
+                ctx.beginPath();
+                ctx.moveTo(30, 95);
+                ctx.lineTo(240, 50);
+                ctx.lineTo(450, 95);
+                ctx.lineTo(430, 105);
+                ctx.lineTo(50, 105);
+                ctx.closePath();
+                ctx.fill();
+
+                // Upper Tier Pavilion Roof
+                ctx.fillRect(150, 25, 180, 30);
+                ctx.beginPath();
+                ctx.moveTo(120, 30);
+                ctx.lineTo(240, 0);
+                ctx.lineTo(360, 30);
+                ctx.lineTo(340, 40);
+                ctx.lineTo(140, 40);
+                ctx.closePath();
+                ctx.fill();
+
+                // Yellow Banner Flags
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(70, 60, 3, 20);
+                ctx.fillRect(407, 60, 3, 20);
+                ctx.fillRect(73, 60, 12, 8);
+                ctx.fillRect(410, 60, 12, 8);
+
+                ctx.restore();
+            }
+
+            // ----------------------------------------------------
+            // 2. CẦU RỒNG ĐÀ NẴNG (DRAGON BRIDGE) BACKGROUND
+            // ----------------------------------------------------
+            const dragonX = 2100 - cameraX * 0.8;
+            if (dragonX > -600 && dragonX < canvas.width + 300) {
+                ctx.save();
+                ctx.translate(Math.floor(dragonX), 190);
+
+                // Han River Water Reflection
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(-100, 210, 800, 70);
+
+                // Golden Wavy Dragon Arches (Thân Rồng Vàng Uốn Lượn)
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 18;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                ctx.beginPath();
+                ctx.moveTo(-50, 210);
+                ctx.bezierCurveTo(50, 70, 150, 70, 250, 210);
+                ctx.bezierCurveTo(350, 70, 450, 70, 550, 170);
+                ctx.stroke();
+
+                // Secondary Inner Yellow Arch Glow
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+
+                // Bridge Road Deck Structure
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-80, 205, 720, 15);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(-80, 212, 720, 3); // Road stripe
+
+                // Dragon Head (Đầu Rồng Vươn High)
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.moveTo(550, 170);
+                ctx.lineTo(590, 130);
+                ctx.lineTo(630, 140);
+                ctx.lineTo(610, 175);
+                ctx.lineTo(570, 185);
+                ctx.closePath();
+                ctx.fill();
+
+                // Dragon Eyes & Details
+                ctx.fillStyle = '#dc2626'; // Glowing red eye
+                ctx.fillRect(600, 145, 8, 8);
+
+                // Animated Fire / Water Breathing Effect (Rồng Phun Lửa)
+                const firePhase = Math.floor(globalAnimFrame / 10) % 2;
+                if (firePhase === 0) {
+                    // Fire Particles
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(650, 135, 18 + Math.random() * 8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#f97316';
+                    ctx.beginPath();
+                    ctx.arc(675, 130, 14 + Math.random() * 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(695, 125, 10 + Math.random() * 4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Water Burst Particles
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(650, 138, 16 + Math.random() * 6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.beginPath();
+                    ctx.arc(675, 135, 12 + Math.random() * 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            // ----------------------------------------------------
+            // 3. END GAME PALACE FOR BHE
+            // ----------------------------------------------------
+            const castleX = 3750 - cameraX;
+            if (castleX > -250 && castleX < canvas.width + 250) {
+                // Royal Palace Base
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(castleX, 290, 180, 180);
+                
+                // Roof Towers
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(castleX - 15, 290);
+                ctx.lineTo(castleX + 45, 220);
+                ctx.lineTo(castleX + 105, 290);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(castleX + 75, 290);
+                ctx.lineTo(castleX + 135, 220);
+                ctx.lineTo(castleX + 195, 290);
+                ctx.fill();
+
+                // Door
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(castleX + 65, 380, 50, 90);
+            }
+        }
+
+        function drawPlatforms() {
+            platforms.forEach(p => {
+                if (p.x + p.width > cameraX && p.x < cameraX + canvas.width) {
+                    if (p.isBrick) {
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(Math.floor(p.x - cameraX), p.y, p.width, p.height);
+                        ctx.strokeStyle = '#78350f';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(Math.floor(p.x - cameraX), p.y, p.width, p.height);
+                    } else {
+                        // Grass Top
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(Math.floor(p.x - cameraX), p.y, p.width, 16);
+                        // Dirt
+                        ctx.fillStyle = p.dirtColor;
+                        ctx.fillRect(Math.floor(p.x - cameraX), p.y + 16, p.width, p.height - 16);
+                    }
+                }
+            });
+
+            questionBlocks.forEach(qb => {
+                if (qb.x + qb.width > cameraX && qb.x < cameraX + canvas.width) {
+                    ctx.fillStyle = qb.hit ? '#64748b' : '#f59e0b';
+                    ctx.fillRect(Math.floor(qb.x - cameraX), qb.y, qb.width, qb.height);
+                    ctx.strokeStyle = '#b45309';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(Math.floor(qb.x - cameraX), qb.y, qb.width, qb.height);
+
+                    if (!qb.hit) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 20px sans-serif';
+                        ctx.fillText('?', Math.floor(qb.x - cameraX) + 10, qb.y + 25);
+                    }
+                }
+            });
+        }
+
+        function update() {
+            if (!gameRunning) return;
+
+            hero.update(platforms, questionBlocks);
+
+            // Camera follow
+            cameraX = Math.max(0, hero.x - canvas.width / 3.2);
+
+            // Update Enemies
+            enemies.forEach(enemy => {
+                enemy.update();
+
+                if (enemy.alive && hero.collidesWith(enemy)) {
+                    if (hero.vy > 0 && hero.y + hero.height - hero.vy <= enemy.y + 14) {
+                        enemy.alive = false;
+                        hero.vy = -7.5;
+                        score += 200;
+                        soundFX.playStomp();
+                        createExplosion(enemy.x + 15, enemy.y + 15, '#9333ea', 12);
+                    } else if (hero.invulnerableTimer === 0) {
+                        if (hero.isPoweredUp) {
+                            hero.isPoweredUp = false;
+                            hero.invulnerableTimer = 60;
+                            soundFX.playHurt();
+                        } else {
+                            takeDamage();
+                        }
+                    }
+                }
+            });
+
+            // Collectibles
+            collectibles.forEach(c => {
+                if (!c.collected && hero.collidesWith(c)) {
+                    c.collected = true;
+                    coins++;
+                    score += 100;
+                    soundFX.playCoin();
+                    createExplosion(c.x + 11, c.y + 11, '#facc15', 10);
+                }
+            });
+
+            powerups.forEach(p => {
+                if (!p.collected && hero.collidesWith(p)) {
+                    p.collected = true;
+                    hero.isPoweredUp = true;
+                    score += 500;
+                    soundFX.playPowerup();
+                    createExplosion(p.x + 11, p.y + 11, '#f43f5e', 14);
+                }
+            });
+
+            // Pit fall
+            if (hero.y > canvas.height + 60) {
+                takeDamage();
+            }
+
+            // Rescue Bhe check
+            if (hero.collidesWith(bhe)) {
+                triggerVictory();
+            }
+
+            updateParticles();
+            updateHUD();
+        }
+
+        function takeDamage() {
+            lives--;
+            soundFX.playHurt();
+            if (lives <= 0) {
+                triggerGameOver();
+            } else {
+                hero.x = Math.max(60, hero.x - 300);
+                hero.y = 250;
+                hero.vx = 0;
+                hero.vy = 0;
+                hero.invulnerableTimer = 60;
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-lives').innerText = lives;
+            document.getElementById('hud-coins').innerText = coins;
+            document.getElementById('hud-score').innerText = score;
+            document.getElementById('hud-timer').innerText = gameTimer;
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBackground();
+            drawPlatforms();
+
+            collectibles.forEach(c => c.draw());
+            powerups.forEach(p => p.draw());
+            enemies.forEach(e => e.draw());
+
+            bhe.draw();
+            hero.draw();
+
+            drawParticles();
+        }
+
+        function gameLoop() {
+            update();
+            render();
+            if (gameRunning) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function startGame() {
+            soundFX.init();
+            score = 0;
+            coins = 0;
+            lives = 3;
+            gameTimer = 300;
+
+            createLevel();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+
+            gameRunning = true;
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (gameRunning && gameTimer > 0) {
+                    gameTimer--;
+                    if (gameTimer <= 0) triggerGameOver();
+                }
+            }, 1000);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerGameOver() {
+            gameRunning = false;
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('gameover-score').innerText = score;
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        function triggerVictory() {
+            gameRunning = false;
+            if (timerInterval) clearInterval(timerInterval);
+            soundFX.playVictory();
+
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    createExplosion(
+                        bhe.x + Math.random() * 80 - 40,
+                        bhe.y + Math.random() * 50 - 25,
+                        ['#f43f5e', '#facc15', '#38bdf8', '#a855f7'][Math.floor(Math.random() * 4)],
+                        30
+                    );
+                }, i * 150);
+            }
+
+            document.getElementById('victory-score').innerText = score + gameTimer * 10;
+            document.getElementById('victory-coins').innerText = coins;
+            document.getElementById('victory-screen').classList.remove('hidden');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+            if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') {
+                if (!keys.jump) soundFX.init();
+                keys.jump = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+            if (e.code === 'KeyW' || e.code === 'ArrowUp' || e.code === 'Space') keys.jump = false;
+        });
+
+        // Touch Control Listeners
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+        const btnJump = document.getElementById('btn-jump');
+
+        const setupTouchBtn = (elem, keyName) => {
+            elem.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                soundFX.init();
+                keys[keyName] = true;
+            });
+            elem.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+            });
+            elem.addEventListener('mousedown', () => {
+                soundFX.init();
+                keys[keyName] = true;
+            });
+            elem.addEventListener('mouseup', () => {
+                keys[keyName] = false;
+            });
+        };
+
+        setupTouchBtn(btnLeft, 'left');
+        setupTouchBtn(btnRight, 'right');
+        setupTouchBtn(btnJump, 'jump');
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+        document.getElementById('playagain-btn').addEventListener('click', startGame);
+
+        // Pre-render initial scene
+        drawBackground();
+    </script>
+</body>
+</html>
